@@ -1,0 +1,136 @@
+
+@model CASEFILE.Models.Evidence
+
+@{
+    ViewData["Title"] = "Register Evidence";
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">INVESTIGATION MANAGEMENT</span>
+            <h1>Register Evidence</h1>
+            <p>Create a new digital evidence record.</p>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Back to Evidence
+        </a>
+    </div>
+
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">NEW RECORD</span>
+                <h2>Evidence Information</h2>
+            </div>
+        </div>
+
+        <form asp-action="Create"
+              method="post"
+              enctype="multipart/form-data">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="EvidenceNumber" class="form-label">
+                        Evidence Number
+                    </label>
+                    <input asp-for="EvidenceNumber"
+                           class="form-control"
+                           placeholder="EV-2026-001" />
+                    <span asp-validation-for="EvidenceNumber"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="CaseId" class="form-label">
+                        Associated Investigation
+                    </label>
+                    <select asp-for="CaseId"
+                            asp-items="ViewBag.AvailableCases"
+                            class="form-select">
+                        <option value="">Select an investigation</option>
+                    </select>
+                    <span asp-validation-for="CaseId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Title" class="form-label">
+                        Evidence Title
+                    </label>
+                    <input asp-for="Title"
+                           class="form-control"
+                           placeholder="e.g. Network Traffic Capture" />
+                    <span asp-validation-for="Title"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label">
+                        Description
+                    </label>
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="3"
+                              placeholder="Describe the evidence..."></textarea>
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="CollectedAt" class="form-label">
+                        Collection Date and Time
+                    </label>
+                    <input asp-for="CollectedAt"
+                           type="datetime-local"
+                           class="form-control"
+                           asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                    <span asp-validation-for="CollectedAt"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label" for="file">
+                        Evidence File
+                    </label>
+                    <input type="file"
+                           id="file"
+                           name="file"
+                           class="form-control" />
+                    <small class="text-muted">
+                        Optional. Maximum size: 25 MB.
+                    </small>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Notes" class="form-label">
+                        Investigation Notes
+                    </label>
+                    <textarea asp-for="Notes"
+                              class="form-control"
+                              rows="3"
+                              placeholder="Additional observations or notes..."></textarea>
+                    <span asp-validation-for="Notes"
+                          class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    Register Evidence
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -27,4 +27,7 @@ public class Case
 
     public ICollection<CasePerson> CasePeople { get; set; }
         = new List<CasePerson>();
+
+    public ICollection<Evidence> Evidences { get; set; }
+        = new List<Evidence>();
 }

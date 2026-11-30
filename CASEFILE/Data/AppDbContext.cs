@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Case> Cases => Set<Case>();
     public DbSet<Person> People => Set<Person>();
     public DbSet<CasePerson> CasePeople => Set<CasePerson>();
+    public DbSet<Evidence> Evidence => Set<Evidence>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,5 +31,11 @@ public class AppDbContext : DbContext
             .HasOne(cp => cp.Person)
             .WithMany(p => p.CasePeople)
             .HasForeignKey(cp => cp.PersonId);
+
+        modelBuilder.Entity<Evidence>()
+            .HasOne(e => e.Case)
+            .WithMany(c => c.Evidences)
+            .HasForeignKey(e => e.CaseId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

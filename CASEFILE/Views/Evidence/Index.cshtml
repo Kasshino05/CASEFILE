@@ -1,0 +1,111 @@
+
+@model IEnumerable<CASEFILE.Models.Evidence>
+
+@{
+    ViewData["Title"] = "Digital Evidence";
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">INVESTIGATION MANAGEMENT</span>
+            <h1>Digital Evidence</h1>
+            <p>Register and manage digital evidence across investigations.</p>
+        </div>
+
+        <a asp-controller="Evidence"
+           asp-action="Create"
+           class="btn btn-primary">
+            Register Evidence
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">EVIDENCE REGISTER</span>
+                <h2>Registered Evidence</h2>
+            </div>
+
+            <span class="badge bg-secondary">
+                @Model.Count() Records
+            </span>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <h3>No evidence registered</h3>
+                <p class="text-muted">
+                    Evidence records will appear here once registered.
+                </p>
+
+                <a asp-action="Create" class="btn btn-primary">
+                    Register First Evidence
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table case-table">
+                    <thead>
+                        <tr>
+                            <th>Evidence Number</th>
+                            <th>Title</th>
+                            <th>Investigation</th>
+                            <th>Collected</th>
+                            <th>SHA-256</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var evidence in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@evidence.EvidenceNumber</strong>
+                                </td>
+                                <td>@evidence.Title</td>
+                                <td>
+                                    <a asp-controller="Cases"
+                                       asp-action="Details"
+                                       asp-route-id="@evidence.CaseId">
+                                        @evidence.Case.ReferenceNumber
+                                    </a>
+                                </td>
+                                <td>
+                                    @evidence.CollectedAt.ToString("dd MMM yyyy")
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(evidence.Sha256Hash))
+                                    {
+                                        <span class="text-success">Calculated</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Not available</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-id="@evidence.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

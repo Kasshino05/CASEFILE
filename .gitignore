@@ -1,9 +1,13 @@
+
 # Build files
 **/bin/
 **/obj/
 
 # Local database credentials
 **/appsettings.Development.json
+
+# Uploaded digital evidence
+**/App_Data/EvidenceFiles/
 
 # IDE files
 .idea/

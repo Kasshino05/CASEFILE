@@ -73,6 +73,7 @@ public class CasesController : Controller
         var caseItem = await _context.Cases
             .Include(c => c.CasePeople)
                 .ThenInclude(cp => cp.Person)
+            .Include(c => c.Evidences)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (caseItem == null)

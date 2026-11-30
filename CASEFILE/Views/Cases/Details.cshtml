@@ -152,6 +152,96 @@
     <section class="dashboard-panel">
         <div class="panel-heading">
             <div>
+                <span class="eyebrow">DIGITAL FORENSICS</span>
+                <h2>Digital evidence</h2>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <span class="date-label">
+                    @(Model.Evidences?.Count ?? 0) RECORDS
+                </span>
+
+                <a asp-controller="Evidence"
+                   asp-action="Create"
+                   asp-route-caseId="@Model.Id"
+                   class="btn btn-primary btn-sm">
+                    + Register evidence
+                </a>
+            </div>
+        </div>
+
+        @if (Model.Evidences == null || !Model.Evidences.Any())
+        {
+            <p style="color: var(--cf-muted); padding: 20px 0;">
+                No digital evidence has been registered for this investigation.
+            </p>
+
+            <a asp-controller="Evidence"
+               asp-action="Create"
+               asp-route-caseId="@Model.Id"
+               class="btn btn-outline-primary">
+                Register first evidence record
+            </a>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="case-table">
+                    <thead>
+                        <tr>
+                            <th>EVIDENCE NUMBER</th>
+                            <th>TITLE</th>
+                            <th>COLLECTED</th>
+                            <th>FILE</th>
+                            <th>INTEGRITY</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var evidence in Model.Evidences)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@evidence.EvidenceNumber</strong>
+                                </td>
+                                <td>@evidence.Title</td>
+                                <td class="table-date">
+                                    @evidence.CollectedAt.ToString("dd MMM yyyy")
+                                </td>
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(evidence.StoredFileName)
+                                        ? "No file"
+                                        : "File attached")
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(evidence.Sha256Hash))
+                                    {
+                                        <span class="text-success">SHA-256</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Unavailable</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a asp-controller="Evidence"
+                                       asp-action="Details"
+                                       asp-route-id="@evidence.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
                 <span class="eyebrow">NEW CONNECTION</span>
                 <h2>Associate a person</h2>
             </div>
