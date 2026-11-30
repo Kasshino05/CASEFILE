@@ -15,6 +15,7 @@ public class AppDbContext : DbContext
     public DbSet<CasePerson> CasePeople => Set<CasePerson>();
     public DbSet<Evidence> Evidence => Set<Evidence>();
     public DbSet<TimelineEvent> TimelineEvents => Set<TimelineEvent>();
+    public DbSet<InvestigationReport> InvestigationReports => Set<InvestigationReport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -44,5 +45,15 @@ public class AppDbContext : DbContext
             .WithMany(c => c.TimelineEvents)
             .HasForeignKey(t => t.CaseId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<InvestigationReport>()
+            .HasOne(r => r.Case)
+            .WithMany(c => c.InvestigationReports)
+            .HasForeignKey(r => r.CaseId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<InvestigationReport>()
+            .HasIndex(r => r.ReportNumber)
+            .IsUnique();
     }
 }

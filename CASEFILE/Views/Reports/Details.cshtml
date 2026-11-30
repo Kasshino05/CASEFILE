@@ -1,0 +1,201 @@
+
+@model CASEFILE.Models.InvestigationReport
+
+@{
+    ViewData["Title"] = "Report Details";
+}
+
+<style>
+    @@media print {
+        body,
+        .casefile-body {
+            background: white !important;
+            color: black !important;
+        }
+
+        .sidebar,
+        .topbar,
+        .app-footer,
+        .report-actions,
+        .report-delete {
+            display: none !important;
+        }
+
+        .app-shell,
+        .main-area,
+        .page-content,
+        .dashboard {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .dashboard-panel {
+            background: white !important;
+            color: black !important;
+            border: 1px solid #cccccc !important;
+            box-shadow: none !important;
+            break-inside: avoid;
+            margin-bottom: 20px !important;
+        }
+
+        .dashboard-panel h2,
+        .dashboard-panel p,
+        .dashboard-panel span,
+        .dashboard-panel strong {
+            color: black !important;
+        }
+
+        a {
+            color: black !important;
+            text-decoration: none !important;
+        }
+
+        .eyebrow {
+            color: #555 !important;
+        }
+    }
+
+    @@page {
+        size: A4;
+        margin: 18mm;
+    }
+</style>
+
+<div class="dashboard report-document">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">INVESTIGATION DOCUMENTATION</span>
+            <h1>@Model.Title</h1>
+            <p>Report reference: @Model.ReportNumber</p>
+        </div>
+
+        <div class="d-flex gap-2 report-actions">
+            <button type="button"
+                    onclick="window.print()"
+                    class="btn btn-primary">
+                Print / Save as PDF
+            </button>
+
+            <a asp-action="Edit"
+               asp-route-id="@Model.Id"
+               class="btn btn-outline-primary">
+                Edit Report
+            </a>
+
+            <a asp-action="Index"
+               asp-route-caseId="@Model.CaseId"
+               class="btn btn-outline-secondary">
+                Back to Reports
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">REPORT RECORD</span>
+                <h2>Document Information</h2>
+            </div>
+
+            @if (Model.Status == "Final")
+            {
+                <span class="badge bg-success">Final</span>
+            }
+            else
+            {
+                <span class="badge bg-warning text-dark">Draft</span>
+            }
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <span class="eyebrow">REPORT NUMBER</span>
+                <p><strong>@Model.ReportNumber</strong></p>
+            </div>
+
+            <div class="col-md-4">
+                <span class="eyebrow">REPORT TYPE</span>
+                <p>@Model.ReportType</p>
+            </div>
+
+            <div class="col-md-4">
+                <span class="eyebrow">AUTHOR</span>
+                <p>@Model.Author</p>
+            </div>
+
+            <div class="col-md-4">
+                <span class="eyebrow">ASSOCIATED INVESTIGATION</span>
+                <p>
+                    @Model.Case.ReferenceNumber - @Model.Case.Title
+                </p>
+            </div>
+
+            <div class="col-md-4">
+                <span class="eyebrow">CREATED</span>
+                <p>@Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC</p>
+            </div>
+
+            <div class="col-md-4">
+                <span class="eyebrow">LAST UPDATED</span>
+                <p>
+                    @(Model.UpdatedAt.HasValue
+                        ? Model.UpdatedAt.Value.ToString("dd MMM yyyy HH:mm") + " UTC"
+                        : "Not updated")
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-panel mb-4">
+        <span class="eyebrow">SECTION 01</span>
+        <h2>Executive Summary</h2>
+        <p style="white-space: pre-wrap;">@Model.ExecutiveSummary</p>
+    </div>
+
+    <div class="dashboard-panel mb-4">
+        <span class="eyebrow">SECTION 02</span>
+        <h2>Investigation Findings</h2>
+        <p style="white-space: pre-wrap;">@Model.Findings</p>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Conclusion))
+    {
+        <div class="dashboard-panel mb-4">
+            <span class="eyebrow">SECTION 03</span>
+            <h2>Conclusion</h2>
+            <p style="white-space: pre-wrap;">@Model.Conclusion</p>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.Recommendations))
+    {
+        <div class="dashboard-panel mb-4">
+            <span class="eyebrow">SECTION 04</span>
+            <h2>Recommendations</h2>
+            <p style="white-space: pre-wrap;">@Model.Recommendations</p>
+        </div>
+    }
+
+    <div class="dashboard-panel report-delete">
+        <span class="eyebrow">DOCUMENT CONTROL</span>
+        <h2>Report Actions</h2>
+
+        <p class="text-muted">
+            Deleting this report permanently removes its record from CASEFILE.
+        </p>
+
+        <form asp-action="Delete"
+              asp-route-id="@Model.Id"
+              method="post"
+              onsubmit="return confirm('Are you sure you want to delete this report?');">
+            @Html.AntiForgeryToken()
+
+            <button type="submit" class="btn btn-outline-danger">
+                Delete Report
+            </button>
+        </form>
+    </div>
+</div>

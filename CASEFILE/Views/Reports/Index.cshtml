@@ -1,0 +1,131 @@
+
+@model IEnumerable<CASEFILE.Models.InvestigationReport>
+
+@{
+    ViewData["Title"] = "Investigation Reports";
+    var selectedCase = ViewBag.Case as CASEFILE.Models.Case;
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">DOCUMENTATION MANAGEMENT</span>
+            <h1>Investigation Reports</h1>
+            <p>Manage and review formal investigation documentation.</p>
+        </div>
+
+        <a asp-controller="Reports"
+           asp-action="Create"
+           asp-route-caseId="@ViewBag.CaseId"
+           class="btn btn-primary">
+            + Create Report
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (selectedCase != null)
+    {
+        <div class="dashboard-panel mb-4">
+            <span class="eyebrow">FILTERED INVESTIGATION</span>
+            <h2>@selectedCase.ReferenceNumber - @selectedCase.Title</h2>
+
+            <a asp-action="Index"
+               class="btn btn-sm btn-outline-secondary">
+                View All Reports
+            </a>
+        </div>
+    }
+
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">REPORT REGISTER</span>
+                <h2>Registered Reports</h2>
+            </div>
+
+            <span class="badge bg-secondary">
+                @Model.Count() Reports
+            </span>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <h3>No reports registered</h3>
+                <p class="text-muted">
+                    Create your first investigation report to begin
+                    documenting findings and conclusions.
+                </p>
+
+                <a asp-action="Create"
+                   asp-route-caseId="@ViewBag.CaseId"
+                   class="btn btn-primary">
+                    Create First Report
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="case-table">
+                    <thead>
+                        <tr>
+                            <th>REPORT NUMBER</th>
+                            <th>TITLE</th>
+                            <th>INVESTIGATION</th>
+                            <th>REPORT TYPE</th>
+                            <th>STATUS</th>
+                            <th>CREATED</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var report in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@report.ReportNumber</strong>
+                                </td>
+                                <td>@report.Title</td>
+                                <td>
+                                    <a asp-controller="Cases"
+                                       asp-action="Details"
+                                       asp-route-id="@report.CaseId">
+                                        @report.Case.ReferenceNumber
+                                    </a>
+                                </td>
+                                <td>@report.ReportType</td>
+                                <td>
+                                    @if (report.Status == "Final")
+                                    {
+                                        <span class="badge bg-success">Final</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Draft</span>
+                                    }
+                                </td>
+                                <td class="table-date">
+                                    @report.CreatedAt.ToString("dd MMM yyyy")
+                                </td>
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-id="@report.Id"
+                                       class="btn btn-sm btn-outline-primary">
+                                        View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

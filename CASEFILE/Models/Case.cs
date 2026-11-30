@@ -33,4 +33,7 @@ public class Case
 
     public ICollection<TimelineEvent> TimelineEvents { get; set; }
         = new List<TimelineEvent>();
+
+    public ICollection<InvestigationReport> InvestigationReports { get; set; }
+        = new List<InvestigationReport>();
 }

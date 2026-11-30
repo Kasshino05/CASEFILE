@@ -1,0 +1,170 @@
+
+@model CASEFILE.Models.InvestigationReport
+
+@{
+    ViewData["Title"] = "Create Investigation Report";
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">DOCUMENTATION MANAGEMENT</span>
+            <h1>Create Investigation Report</h1>
+            <p>Prepare a formal report for an investigation.</p>
+        </div>
+
+        <a asp-action="Index"
+           asp-route-caseId="@Model.CaseId"
+           class="btn btn-outline-secondary">
+            Back to Reports
+        </a>
+    </div>
+
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">NEW DOCUMENT</span>
+                <h2>Report Information</h2>
+            </div>
+        </div>
+
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="ReportNumber" class="form-label">
+                        Report Reference
+                    </label>
+                    <input asp-for="ReportNumber"
+                           class="form-control"
+                           placeholder="e.g. RPT-2026-001" />
+                    <span asp-validation-for="ReportNumber"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="CaseId" class="form-label">
+                        Associated Investigation
+                    </label>
+                    <select asp-for="CaseId"
+                            asp-items="ViewBag.AvailableCases"
+                            class="form-select">
+                        <option value="">Select an investigation</option>
+                    </select>
+                    <span asp-validation-for="CaseId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Title" class="form-label">
+                        Report Title
+                    </label>
+                    <input asp-for="Title"
+                           class="form-control"
+                           placeholder="e.g. Initial Investigation Report" />
+                    <span asp-validation-for="Title"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="ReportType" class="form-label">
+                        Report Type
+                    </label>
+                    <select asp-for="ReportType"
+                            asp-items="ViewBag.ReportTypes"
+                            class="form-select">
+                    </select>
+                    <span asp-validation-for="ReportType"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Status" class="form-label">
+                        Report Status
+                    </label>
+                    <select asp-for="Status"
+                            asp-items="ViewBag.ReportStatuses"
+                            class="form-select">
+                    </select>
+                    <span asp-validation-for="Status"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Author" class="form-label">
+                        Report Author
+                    </label>
+                    <input asp-for="Author"
+                           class="form-control"
+                           placeholder="Investigator or analyst" />
+                    <span asp-validation-for="Author"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="ExecutiveSummary" class="form-label">
+                        Executive Summary
+                    </label>
+                    <textarea asp-for="ExecutiveSummary"
+                              class="form-control"
+                              rows="5"
+                              placeholder="Summarise the purpose, scope and overall outcome of the investigation..."></textarea>
+                    <span asp-validation-for="ExecutiveSummary"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Findings" class="form-label">
+                        Investigation Findings
+                    </label>
+                    <textarea asp-for="Findings"
+                              class="form-control"
+                              rows="6"
+                              placeholder="Document the findings and relevant observations..."></textarea>
+                    <span asp-validation-for="Findings"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Conclusion" class="form-label">
+                        Conclusion
+                    </label>
+                    <textarea asp-for="Conclusion"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Summarise the conclusions..."></textarea>
+                    <span asp-validation-for="Conclusion"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Recommendations" class="form-label">
+                        Recommendations
+                    </label>
+                    <textarea asp-for="Recommendations"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Document any recommended next steps..."></textarea>
+                    <span asp-validation-for="Recommendations"
+                          class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    Create Report
+                </button>
+
+                <a asp-action="Index"
+                   asp-route-caseId="@Model.CaseId"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
