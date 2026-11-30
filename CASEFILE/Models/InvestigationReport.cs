@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CASEFILE.Models;
 
@@ -20,16 +21,20 @@ public class InvestigationReport
 
     [Required]
     [StringLength(5000)]
+    [Column(TypeName = "longtext")]
     public string ExecutiveSummary { get; set; } = string.Empty;
 
     [Required]
     [StringLength(10000)]
+    [Column(TypeName = "longtext")]
     public string Findings { get; set; } = string.Empty;
 
     [StringLength(5000)]
+    [Column(TypeName = "longtext")]
     public string? Conclusion { get; set; }
 
     [StringLength(5000)]
+    [Column(TypeName = "longtext")]
     public string? Recommendations { get; set; }
 
     [Required]
