@@ -1,12 +1,14 @@
 
 using CASEFILE.Data;
 using CASEFILE.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace CASEFILE.Controllers;
 
+[Authorize(Policy = "InvestigatorAccess")]
 public class TimelineController : Controller
 {
     private readonly AppDbContext _context;
@@ -26,10 +28,10 @@ public class TimelineController : Controller
         _context = context;
     }
 
-    // Display all timeline events, optionally filtered by investigation.
     public async Task<IActionResult> Index(int? caseId)
     {
         var query = _context.TimelineEvents
+            .AsNoTracking()
             .Include(t => t.Case)
             .AsQueryable();
 
@@ -47,13 +49,13 @@ public class TimelineController : Controller
         if (caseId.HasValue)
         {
             ViewBag.Case = await _context.Cases
+                .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == caseId.Value);
         }
 
         return View(events);
     }
 
-    // Display the form for creating a timeline event.
     [HttpGet]
     public async Task<IActionResult> Create(int? caseId)
     {
@@ -75,10 +77,11 @@ public class TimelineController : Controller
         return View(timelineEvent);
     }
 
-    // Save a new timeline event.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(TimelineEvent timelineEvent)
+    public async Task<IActionResult> Create(
+        [Bind("Title,Description,Category,EventDate,RecordedBy,Notes,CaseId")]
+        TimelineEvent timelineEvent)
     {
         await ValidateEvent(timelineEvent);
 
@@ -88,11 +91,9 @@ public class TimelineController : Controller
             return View(timelineEvent);
         }
 
-        timelineEvent.Id = 0;
         timelineEvent.RecordedAt = DateTime.UtcNow;
 
         _context.TimelineEvents.Add(timelineEvent);
-
         await _context.SaveChangesAsync();
 
         TempData["Success"] =
@@ -100,14 +101,13 @@ public class TimelineController : Controller
 
         return RedirectToAction(
             nameof(Details),
-            new { id = timelineEvent.Id }
-        );
+            new { id = timelineEvent.Id });
     }
 
-    // Display one timeline event.
     public async Task<IActionResult> Details(int id)
     {
         var timelineEvent = await _context.TimelineEvents
+            .AsNoTracking()
             .Include(t => t.Case)
             .FirstOrDefaultAsync(t => t.Id == id);
 
@@ -119,11 +119,11 @@ public class TimelineController : Controller
         return View(timelineEvent);
     }
 
-    // Display the edit form.
     [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
         var timelineEvent = await _context.TimelineEvents
+            .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == id);
 
         if (timelineEvent == null)
@@ -136,11 +136,11 @@ public class TimelineController : Controller
         return View(timelineEvent);
     }
 
-    // Save changes to an existing timeline event.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(
         int id,
+        [Bind("Id,Title,Description,Category,EventDate,RecordedBy,Notes,CaseId")]
         TimelineEvent updatedEvent)
     {
         if (id != updatedEvent.Id)
@@ -179,11 +179,9 @@ public class TimelineController : Controller
 
         return RedirectToAction(
             nameof(Details),
-            new { id = existingEvent.Id }
-        );
+            new { id = existingEvent.Id });
     }
 
-    // Delete a timeline event.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id)
@@ -199,7 +197,6 @@ public class TimelineController : Controller
         int caseId = timelineEvent.CaseId;
 
         _context.TimelineEvents.Remove(timelineEvent);
-
         await _context.SaveChangesAsync();
 
         TempData["Success"] =
@@ -207,11 +204,9 @@ public class TimelineController : Controller
 
         return RedirectToAction(
             nameof(Index),
-            new { caseId }
-        );
+            new { caseId });
     }
 
-    // Validate the selected investigation and event category.
     private async Task ValidateEvent(TimelineEvent timelineEvent)
     {
         bool caseExists = await _context.Cases
@@ -221,25 +216,24 @@ public class TimelineController : Controller
         {
             ModelState.AddModelError(
                 nameof(timelineEvent.CaseId),
-                "Please select a valid investigation."
-            );
+                "Please select a valid investigation.");
         }
 
-        if (!Categories.Contains(
+        if (string.IsNullOrWhiteSpace(timelineEvent.Category) ||
+            !Categories.Contains(
                 timelineEvent.Category,
                 StringComparer.Ordinal))
         {
             ModelState.AddModelError(
                 nameof(timelineEvent.Category),
-                "Please select a valid event category."
-            );
+                "Please select a valid event category.");
         }
     }
 
-    // Load dropdown options for the forms.
     private async Task LoadFormData()
     {
         var cases = await _context.Cases
+            .AsNoTracking()
             .OrderBy(c => c.ReferenceNumber)
             .ToListAsync();
 

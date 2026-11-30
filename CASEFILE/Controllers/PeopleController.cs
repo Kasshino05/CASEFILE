@@ -1,11 +1,13 @@
 
 using CASEFILE.Data;
 using CASEFILE.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace CASEFILE.Controllers;
 
+[Authorize(Policy = "InvestigatorAccess")]
 public class PeopleController : Controller
 {
     private readonly AppDbContext _context;
@@ -18,6 +20,7 @@ public class PeopleController : Controller
     public async Task<IActionResult> Index()
     {
         var people = await _context.People
+            .AsNoTracking()
             .OrderBy(p => p.LastName)
             .ThenBy(p => p.FirstName)
             .ToListAsync();
@@ -28,6 +31,7 @@ public class PeopleController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var person = await _context.People
+            .AsNoTracking()
             .Include(p => p.CasePeople)
                 .ThenInclude(cp => cp.Case)
             .FirstOrDefaultAsync(p => p.Id == id);
@@ -40,6 +44,7 @@ public class PeopleController : Controller
         return View(person);
     }
 
+    [HttpGet]
     public IActionResult Create()
     {
         return View();
@@ -47,7 +52,9 @@ public class PeopleController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Person person)
+    public async Task<IActionResult> Create(
+        [Bind("FirstName,LastName,Alias,Email,Phone,Occupation,Notes")]
+        Person person)
     {
         if (!ModelState.IsValid)
         {
@@ -59,9 +66,12 @@ public class PeopleController : Controller
         _context.People.Add(person);
         await _context.SaveChangesAsync();
 
+        TempData["Success"] = "Person successfully registered.";
+
         return RedirectToAction(nameof(Details), new { id = person.Id });
     }
 
+    [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
         var person = await _context.People.FindAsync(id);
@@ -76,7 +86,10 @@ public class PeopleController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Person updatedPerson)
+    public async Task<IActionResult> Edit(
+        int id,
+        [Bind("Id,FirstName,LastName,Alias,Email,Phone,Occupation,Notes")]
+        Person updatedPerson)
     {
         if (id != updatedPerson.Id)
         {
@@ -106,6 +119,8 @@ public class PeopleController : Controller
 
         await _context.SaveChangesAsync();
 
+        TempData["Success"] = "Person successfully updated.";
+
         return RedirectToAction(nameof(Details), new { id = person.Id });
     }
 
@@ -120,8 +135,21 @@ public class PeopleController : Controller
             return NotFound();
         }
 
+        bool hasAssociations = await _context.CasePeople
+            .AnyAsync(cp => cp.PersonId == id);
+
+        if (hasAssociations)
+        {
+            TempData["Error"] =
+                "This person cannot be deleted while linked to an investigation. Remove their investigation associations first.";
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         _context.People.Remove(person);
         await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Person successfully deleted.";
 
         return RedirectToAction(nameof(Index));
     }

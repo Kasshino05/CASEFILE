@@ -62,6 +62,7 @@
                             <th>Title</th>
                             <th>Investigation</th>
                             <th>Collected</th>
+                            <th>Digital File</th>
                             <th>SHA-256</th>
                             <th>Actions</th>
                         </tr>
@@ -73,7 +74,9 @@
                                 <td>
                                     <strong>@evidence.EvidenceNumber</strong>
                                 </td>
+
                                 <td>@evidence.Title</td>
+
                                 <td>
                                     <a asp-controller="Cases"
                                        asp-action="Details"
@@ -81,19 +84,33 @@
                                         @evidence.Case.ReferenceNumber
                                     </a>
                                 </td>
+
                                 <td>
                                     @evidence.CollectedAt.ToString("dd MMM yyyy")
                                 </td>
+
                                 <td>
-                                    @if (!string.IsNullOrWhiteSpace(evidence.Sha256Hash))
+                                    @if (!string.IsNullOrWhiteSpace(evidence.StoredFileName))
                                     {
-                                        <span class="text-success">Calculated</span>
+                                        <span class="text-success">Attached</span>
                                     }
                                     else
                                     {
-                                        <span class="text-muted">Not available</span>
+                                        <span class="text-muted">No file</span>
                                     }
                                 </td>
+
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(evidence.Sha256Hash))
+                                    {
+                                        <span class="text-success">Recorded</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Unavailable</span>
+                                    }
+                                </td>
+
                                 <td>
                                     <a asp-action="Details"
                                        asp-route-id="@evidence.Id"

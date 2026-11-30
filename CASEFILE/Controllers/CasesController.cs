@@ -1,12 +1,14 @@
 
 using CASEFILE.Data;
 using CASEFILE.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace CASEFILE.Controllers;
 
+[Authorize(Policy = "InvestigatorAccess")]
 public class CasesController : Controller
 {
     private readonly AppDbContext _context;
@@ -28,6 +30,7 @@ public class CasesController : Controller
     public async Task<IActionResult> Index()
     {
         var cases = await _context.Cases
+            .AsNoTracking()
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync();
 
@@ -42,7 +45,8 @@ public class CasesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Case newCase)
+    public async Task<IActionResult> Create(
+        [Bind("ReferenceNumber,Title,Description,Status")] Case newCase)
     {
         bool referenceExists = await _context.Cases
             .AnyAsync(c => c.ReferenceNumber == newCase.ReferenceNumber);
@@ -51,8 +55,7 @@ public class CasesController : Controller
         {
             ModelState.AddModelError(
                 nameof(newCase.ReferenceNumber),
-                "This reference number already exists."
-            );
+                "This reference number already exists.");
         }
 
         if (!ModelState.IsValid)
@@ -71,6 +74,7 @@ public class CasesController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var caseItem = await _context.Cases
+            .AsNoTracking()
             .Include(c => c.CasePeople)
                 .ThenInclude(cp => cp.Person)
             .Include(c => c.Evidences)
@@ -103,7 +107,9 @@ public class CasesController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Case updatedCase)
+    public async Task<IActionResult> Edit(
+        int id,
+        [Bind("Id,ReferenceNumber,Title,Description,Status")] Case updatedCase)
     {
         if (id != updatedCase.Id)
         {
@@ -119,8 +125,7 @@ public class CasesController : Controller
         {
             ModelState.AddModelError(
                 nameof(updatedCase.ReferenceNumber),
-                "This reference number already exists."
-            );
+                "This reference number already exists.");
         }
 
         if (!ModelState.IsValid)
@@ -157,8 +162,30 @@ public class CasesController : Controller
             return NotFound();
         }
 
+        bool hasPeople = await _context.CasePeople
+            .AnyAsync(cp => cp.CaseId == id);
+
+        bool hasEvidence = await _context.Evidence
+            .AnyAsync(e => e.CaseId == id);
+
+        bool hasTimelineEvents = await _context.TimelineEvents
+            .AnyAsync(t => t.CaseId == id);
+
+        bool hasReports = await _context.InvestigationReports
+            .AnyAsync(r => r.CaseId == id);
+
+        if (hasPeople || hasEvidence || hasTimelineEvents || hasReports)
+        {
+            TempData["Error"] =
+                "This investigation cannot be deleted while it contains associated people, evidence, timeline events or reports. Remove or manage those records first.";
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         _context.Cases.Remove(caseItem);
         await _context.SaveChangesAsync();
+
+        TempData["Success"] = "Investigation successfully deleted.";
 
         return RedirectToAction(nameof(Index));
     }
@@ -171,7 +198,7 @@ public class CasesController : Controller
         string relationship,
         string? notes)
     {
-        var caseExists = await _context.Cases
+        bool caseExists = await _context.Cases
             .AnyAsync(c => c.Id == caseId);
 
         if (!caseExists)
@@ -179,7 +206,7 @@ public class CasesController : Controller
             return NotFound();
         }
 
-        var personExists = await _context.People
+        bool personExists = await _context.People
             .AnyAsync(p => p.Id == personId);
 
         if (!personExists)
@@ -188,7 +215,8 @@ public class CasesController : Controller
             return RedirectToAction(nameof(Details), new { id = caseId });
         }
 
-        if (!RelationshipTypes.Contains(relationship))
+        if (string.IsNullOrWhiteSpace(relationship) ||
+            !RelationshipTypes.Contains(relationship))
         {
             TempData["Error"] = "Please select a valid relationship type.";
             return RedirectToAction(nameof(Details), new { id = caseId });
@@ -196,7 +224,9 @@ public class CasesController : Controller
 
         if (notes?.Length > 1000)
         {
-            TempData["Error"] = "Association notes cannot exceed 1000 characters.";
+            TempData["Error"] =
+                "Association notes cannot exceed 1000 characters.";
+
             return RedirectToAction(nameof(Details), new { id = caseId });
         }
 
@@ -205,7 +235,9 @@ public class CasesController : Controller
 
         if (alreadyLinked)
         {
-            TempData["Error"] = "This person is already linked to the investigation.";
+            TempData["Error"] =
+                "This person is already linked to the investigation.";
+
             return RedirectToAction(nameof(Details), new { id = caseId });
         }
 
@@ -214,14 +246,15 @@ public class CasesController : Controller
             CaseId = caseId,
             PersonId = personId,
             Relationship = relationship,
-            Notes = notes,
+            Notes = notes?.Trim(),
             AddedAt = DateTime.UtcNow
         };
 
         _context.CasePeople.Add(association);
         await _context.SaveChangesAsync();
 
-        TempData["Success"] = "Person successfully linked to the investigation.";
+        TempData["Success"] =
+            "Person successfully linked to the investigation.";
 
         return RedirectToAction(nameof(Details), new { id = caseId });
     }
@@ -249,6 +282,7 @@ public class CasesController : Controller
     private async Task LoadPeopleList()
     {
         var people = await _context.People
+            .AsNoTracking()
             .OrderBy(p => p.LastName)
             .ThenBy(p => p.FirstName)
             .ToListAsync();

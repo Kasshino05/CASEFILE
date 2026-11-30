@@ -1,0 +1,73 @@
+
+@model CASEFILE.ViewModels.LoginViewModel
+
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">SECURE ACCESS</span>
+            <h1>Sign in to CASEFILE</h1>
+            <p>Authenticate to access the investigation workspace.</p>
+        </div>
+    </div>
+
+    <div class="dashboard-panel" style="max-width: 520px;">
+        <div class="panel-heading">
+            <h2>Account authentication</h2>
+        </div>
+
+        <form asp-controller="Account"
+              asp-action="Login"
+              asp-route-returnUrl="@ViewData["ReturnUrl"]"
+              method="post">
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger mb-3">
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email"
+                       class="form-control"
+                       autocomplete="username"
+                       autofocus />
+                <span asp-validation-for="Email"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password"
+                       class="form-control"
+                       autocomplete="current-password" />
+                <span asp-validation-for="Password"
+                      class="text-danger"></span>
+            </div>
+
+            <div class="form-check mb-4">
+                <input asp-for="RememberMe"
+                       class="form-check-input" />
+                <label asp-for="RememberMe"
+                       class="form-check-label"></label>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                Sign in
+            </button>
+        </form>
+
+        <div class="mt-4">
+            <span class="eyebrow">RESTRICTED WORKSPACE</span>
+            <p class="text-muted mb-0">
+                User accounts are provisioned by a CASEFILE administrator.
+            </p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

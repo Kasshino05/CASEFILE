@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">ACCESS CONTROL</span>
+            <h1>Access denied</h1>
+            <p>Your account does not have permission to access this resource.</p>
+        </div>
+    </div>
+
+    <div class="dashboard-panel">
+        <h2>Insufficient permissions</h2>
+
+        <p>
+            Your account does not have the required role to access
+            this area of CASEFILE.
+        </p>
+
+        <p>
+            If you believe you should have access, contact your
+            CASEFILE administrator.
+        </p>
+
+        <form asp-controller="Account"
+              asp-action="Logout"
+              method="post">
+            <button type="submit" class="btn btn-primary">
+                Sign out
+            </button>
+        </form>
+    </div>
+</div>

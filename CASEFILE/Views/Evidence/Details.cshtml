@@ -101,11 +101,6 @@
                             : "Unknown")
                     </p>
                 </div>
-
-                <div class="col-md-6">
-                    <span class="text-muted">Stored Filename</span>
-                    <p>@Model.StoredFileName</p>
-                </div>
             </div>
 
             <a asp-action="Download"
@@ -135,9 +130,15 @@
             <p class="text-break font-monospace">
                 @Model.Sha256Hash
             </p>
+
             <span class="badge bg-success">
-                Hash calculated
+                Checksum recorded
             </span>
+
+            <p class="text-muted mt-2 mb-0">
+                File integrity is checked against this checksum when the
+                evidence file is downloaded.
+            </p>
         }
         else
         {

@@ -2,16 +2,19 @@
 using System.Security.Cryptography;
 using CASEFILE.Data;
 using CASEFILE.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace CASEFILE.Controllers;
 
+[Authorize(Policy = "InvestigatorAccess")]
 public class EvidenceController : Controller
 {
     private readonly AppDbContext _context;
     private readonly IWebHostEnvironment _environment;
+    private readonly ILogger<EvidenceController> _logger;
 
     private const long MaxFileSizeBytes = 25 * 1024 * 1024;
     private const long MaxRequestSizeBytes = MaxFileSizeBytes + 1024 * 1024;
@@ -43,10 +46,12 @@ public class EvidenceController : Controller
 
     public EvidenceController(
         AppDbContext context,
-        IWebHostEnvironment environment)
+        IWebHostEnvironment environment,
+        ILogger<EvidenceController> logger)
     {
         _context = context;
         _environment = environment;
+        _logger = logger;
     }
 
     public async Task<IActionResult> Index()
@@ -85,6 +90,7 @@ public class EvidenceController : Controller
     [RequestSizeLimit(MaxRequestSizeBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestSizeBytes)]
     public async Task<IActionResult> Create(
+        [Bind("EvidenceNumber,Title,Description,CaseId,CollectedAt,Notes")]
         Evidence newEvidence,
         IFormFile? file)
     {
@@ -95,8 +101,7 @@ public class EvidenceController : Controller
         {
             ModelState.AddModelError(
                 nameof(newEvidence.EvidenceNumber),
-                "This evidence number already exists."
-            );
+                "This evidence number already exists.");
         }
 
         bool caseExists = await _context.Cases
@@ -106,8 +111,7 @@ public class EvidenceController : Controller
         {
             ModelState.AddModelError(
                 nameof(newEvidence.CaseId),
-                "Please select a valid investigation."
-            );
+                "Please select a valid investigation.");
         }
 
         string? extension = null;
@@ -119,15 +123,13 @@ public class EvidenceController : Controller
             {
                 ModelState.AddModelError(
                     "file",
-                    "The uploaded file is empty."
-                );
+                    "The uploaded file is empty.");
             }
             else if (file.Length > MaxFileSizeBytes)
             {
                 ModelState.AddModelError(
                     "file",
-                    "Files cannot exceed 25 MB."
-                );
+                    "Files cannot exceed 25 MB.");
             }
 
             extension = Path.GetExtension(file.FileName);
@@ -136,20 +138,17 @@ public class EvidenceController : Controller
             {
                 ModelState.AddModelError(
                     "file",
-                    "This file extension is not permitted."
-                );
+                    "This file extension is not permitted.");
             }
 
             originalFileName = Path.GetFileName(
-                file.FileName.Replace('\\', '/')
-            );
+                file.FileName.Replace('\\', '/'));
 
             if (originalFileName.Length > 255)
             {
                 ModelState.AddModelError(
                     "file",
-                    "The original filename cannot exceed 255 characters."
-                );
+                    "The original filename cannot exceed 255 characters.");
             }
 
             if (file.Length > 0 &&
@@ -163,8 +162,7 @@ public class EvidenceController : Controller
                 {
                     ModelState.AddModelError(
                         "file",
-                        "The file contents do not match the selected file type."
-                    );
+                        "The file contents do not match the selected file type.");
                 }
             }
         }
@@ -192,8 +190,7 @@ public class EvidenceController : Controller
 
                 savedFilePath = Path.Combine(
                     storageDirectory,
-                    storedFileName
-                );
+                    storedFileName);
 
                 await using (var fileStream = new FileStream(
                     savedFilePath,
@@ -212,13 +209,15 @@ public class EvidenceController : Controller
                 {
                     byte[] hash = await SHA256.HashDataAsync(hashStream);
 
-                    newEvidence.Sha256Hash =
-                        Convert.ToHexString(hash);
+                    newEvidence.Sha256Hash = Convert.ToHexString(hash);
                 }
 
                 newEvidence.OriginalFileName = originalFileName;
                 newEvidence.StoredFileName = storedFileName;
-                newEvidence.ContentType = file.ContentType;
+
+                // Never trust the content type supplied by the browser.
+                newEvidence.ContentType = "application/octet-stream";
+
                 newEvidence.FileSizeBytes = file.Length;
             }
 
@@ -226,23 +225,42 @@ public class EvidenceController : Controller
 
             await _context.SaveChangesAsync();
         }
-        catch
+        catch (Exception exception)
         {
+            _logger.LogError(
+                exception,
+                "Failed to register evidence record {EvidenceNumber}.",
+                newEvidence.EvidenceNumber);
+
             if (savedFilePath != null &&
                 System.IO.File.Exists(savedFilePath))
             {
-                System.IO.File.Delete(savedFilePath);
+                try
+                {
+                    System.IO.File.Delete(savedFilePath);
+                }
+                catch (Exception cleanupException)
+                {
+                    _logger.LogError(
+                        cleanupException,
+                        "Failed to remove an incomplete evidence upload at {FilePath}.",
+                        savedFilePath);
+                }
             }
 
-            throw;
+            ModelState.AddModelError(
+                string.Empty,
+                "The evidence record could not be saved. Please try again.");
+
+            await LoadCases();
+            return View(newEvidence);
         }
 
         TempData["Success"] = "Evidence successfully registered.";
 
         return RedirectToAction(
             nameof(Details),
-            new { id = newEvidence.Id }
-        );
+            new { id = newEvidence.Id });
     }
 
     public async Task<IActionResult> Details(int id)
@@ -270,37 +288,91 @@ public class EvidenceController : Controller
             return NotFound();
         }
 
-        string safeFileName = Path.GetFileName(
-            evidence.StoredFileName
-        );
+        string safeFileName = Path.GetFileName(evidence.StoredFileName);
 
         if (safeFileName != evidence.StoredFileName)
         {
+            _logger.LogWarning(
+                "Invalid stored filename detected for evidence record {EvidenceId}.",
+                id);
+
             return BadRequest();
         }
 
         string filePath = Path.Combine(
             GetStorageDirectory(),
-            safeFileName
-        );
+            safeFileName);
 
         if (!System.IO.File.Exists(filePath))
         {
             return NotFound();
         }
 
+        if (string.IsNullOrWhiteSpace(evidence.Sha256Hash) ||
+            evidence.Sha256Hash.Length != 64)
+        {
+            _logger.LogError(
+                "Missing or invalid SHA-256 hash for evidence record {EvidenceId}.",
+                id);
+
+            return StatusCode(StatusCodes.Status500InternalServerError);
+        }
+
         var stream = new FileStream(
             filePath,
             FileMode.Open,
             FileAccess.Read,
-            FileShare.Read
-        );
+            FileShare.Read);
 
-        return File(
-            stream,
-            "application/octet-stream",
-            evidence.OriginalFileName ?? "evidence-file"
-        );
+        try
+        {
+            byte[] actualHash = await SHA256.HashDataAsync(stream);
+            byte[] expectedHash;
+
+            try
+            {
+                expectedHash = Convert.FromHexString(evidence.Sha256Hash);
+            }
+            catch (FormatException)
+            {
+                _logger.LogError(
+                    "Invalid SHA-256 value stored for evidence record {EvidenceId}.",
+                    id);
+
+                await stream.DisposeAsync();
+
+                return StatusCode(StatusCodes.Status500InternalServerError);
+            }
+
+            if (!CryptographicOperations.FixedTimeEquals(
+                    actualHash,
+                    expectedHash))
+            {
+                _logger.LogError(
+                    "SHA-256 integrity verification failed for evidence record {EvidenceId}.",
+                    id);
+
+                await stream.DisposeAsync();
+
+                return StatusCode(StatusCodes.Status500InternalServerError);
+            }
+
+            stream.Position = 0;
+
+            string downloadName = string.IsNullOrWhiteSpace(evidence.OriginalFileName)
+                ? "evidence-file"
+                : Path.GetFileName(evidence.OriginalFileName);
+
+            return File(
+                stream,
+                "application/octet-stream",
+                downloadName);
+        }
+        catch
+        {
+            await stream.DisposeAsync();
+            throw;
+        }
     }
 
     [HttpPost]
@@ -320,15 +392,19 @@ public class EvidenceController : Controller
         if (!string.IsNullOrWhiteSpace(evidence.StoredFileName))
         {
             string safeFileName = Path.GetFileName(
-                evidence.StoredFileName
-            );
+                evidence.StoredFileName);
 
             if (safeFileName == evidence.StoredFileName)
             {
                 filePath = Path.Combine(
                     GetStorageDirectory(),
-                    safeFileName
-                );
+                    safeFileName);
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Invalid stored filename encountered while deleting evidence record {EvidenceId}.",
+                    id);
             }
         }
 
@@ -339,7 +415,19 @@ public class EvidenceController : Controller
         if (filePath != null &&
             System.IO.File.Exists(filePath))
         {
-            System.IO.File.Delete(filePath);
+            try
+            {
+                System.IO.File.Delete(filePath);
+            }
+            catch (Exception exception)
+            {
+                // The database record is already deleted.
+                // Log the orphaned file for later cleanup.
+                _logger.LogError(
+                    exception,
+                    "Evidence record {EvidenceId} was deleted, but its stored file could not be removed.",
+                    id);
+            }
         }
 
         TempData["Success"] = "Evidence record deleted.";
@@ -393,8 +481,7 @@ public class EvidenceController : Controller
             case ".ppt":
                 return HasHeader(
                     0xD0, 0xCF, 0x11, 0xE0,
-                    0xA1, 0xB1, 0x1A, 0xE1
-                );
+                    0xA1, 0xB1, 0x1A, 0xE1);
 
             case ".pcap":
                 return HasHeader(0xA1, 0xB2, 0xC3, 0xD4) ||
@@ -408,8 +495,7 @@ public class EvidenceController : Controller
             case ".evtx":
                 return HasHeader(
                     0x45, 0x6C, 0x66, 0x46,
-                    0x69, 0x6C, 0x65, 0x00
-                );
+                    0x69, 0x6C, 0x65, 0x00);
 
             case ".txt":
             case ".csv":
@@ -420,8 +506,7 @@ public class EvidenceController : Controller
 
                 byte[] sample = new byte[Math.Min(
                     8192,
-                    (int)file.Length
-                )];
+                    (int)file.Length)];
 
                 int sampleLength = await stream.ReadAsync(sample.AsMemory());
 
@@ -451,7 +536,6 @@ public class EvidenceController : Controller
         return Path.Combine(
             _environment.ContentRootPath,
             "App_Data",
-            "EvidenceFiles"
-        );
+            "EvidenceFiles");
     }
 }
