@@ -30,4 +30,7 @@ public class Case
 
     public ICollection<Evidence> Evidences { get; set; }
         = new List<Evidence>();
+
+    public ICollection<TimelineEvent> TimelineEvents { get; set; }
+        = new List<TimelineEvent>();
 }

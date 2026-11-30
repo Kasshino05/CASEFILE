@@ -74,6 +74,7 @@ public class CasesController : Controller
             .Include(c => c.CasePeople)
                 .ThenInclude(cp => cp.Person)
             .Include(c => c.Evidences)
+            .Include(c => c.TimelineEvents)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (caseItem == null)

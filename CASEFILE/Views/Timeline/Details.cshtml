@@ -1,0 +1,118 @@
+
+@model CASEFILE.Models.TimelineEvent
+
+@{
+    ViewData["Title"] = "Timeline Event Details";
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">INVESTIGATION TIMELINE</span>
+            <h1>@Model.Title</h1>
+            <p>Event record #@Model.Id</p>
+        </div>
+
+        <a asp-action="Index"
+           asp-route-caseId="@Model.CaseId"
+           class="btn btn-outline-secondary">
+            Back to Timeline
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    <div class="dashboard-panel mb-4">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">EVENT INFORMATION</span>
+                <h2>Event Overview</h2>
+            </div>
+
+            <span class="badge bg-info text-dark">
+                @Model.Category
+            </span>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6">
+                <span class="text-muted">Event Title</span>
+                <p><strong>@Model.Title</strong></p>
+            </div>
+
+            <div class="col-md-6">
+                <span class="text-muted">Associated Investigation</span>
+                <p>
+                    <a asp-controller="Cases"
+                       asp-action="Details"
+                       asp-route-id="@Model.CaseId">
+                        @Model.Case.ReferenceNumber - @Model.Case.Title
+                    </a>
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <span class="text-muted">Event Date</span>
+                <p>@Model.EventDate.ToString("dd MMM yyyy HH:mm")</p>
+            </div>
+
+            <div class="col-md-6">
+                <span class="text-muted">Recorded Date</span>
+                <p>
+                    @Model.RecordedAt.ToString("dd MMM yyyy HH:mm") UTC
+                </p>
+            </div>
+
+            <div class="col-md-6">
+                <span class="text-muted">Recorded By</span>
+                <p>@(Model.RecordedBy ?? "Not specified")</p>
+            </div>
+
+            <div class="col-12">
+                <span class="text-muted">Description</span>
+                <p class="text-break">
+                    @(Model.Description ?? "No description provided.")
+                </p>
+            </div>
+
+            <div class="col-12">
+                <span class="text-muted">Additional Notes</span>
+                <p class="text-break">
+                    @(Model.Notes ?? "No additional notes.")
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Edit"
+           asp-route-id="@Model.Id"
+           class="btn btn-primary">
+            Edit Event
+        </a>
+
+        <a asp-controller="Cases"
+           asp-action="Details"
+           asp-route-id="@Model.CaseId"
+           class="btn btn-outline-secondary">
+            View Investigation
+        </a>
+
+        <form asp-action="Delete"
+              asp-route-id="@Model.Id"
+              method="post"
+              onsubmit="return confirm('Are you sure you want to delete this timeline event?');">
+
+            @Html.AntiForgeryToken()
+
+            <button type="submit" class="btn btn-danger">
+                Delete Event
+            </button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,128 @@
+
+@model IEnumerable<CASEFILE.Models.TimelineEvent>
+
+@{
+    ViewData["Title"] = "Investigation Timeline";
+    var selectedCase = ViewBag.Case as CASEFILE.Models.Case;
+}
+
+<div class="dashboard">
+    <div class="dashboard-heading">
+        <div>
+            <span class="eyebrow">INVESTIGATION MANAGEMENT</span>
+            <h1>Investigation Timeline</h1>
+            <p>
+                Review recorded events and investigative activities
+                in chronological order.
+            </p>
+        </div>
+
+        <a asp-controller="Timeline"
+           asp-action="Create"
+           asp-route-caseId="@ViewBag.CaseId"
+           class="btn btn-primary">
+            Register Event
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (selectedCase != null)
+    {
+        <div class="dashboard-panel mb-4">
+            <span class="eyebrow">FILTERED INVESTIGATION</span>
+            <h2>@selectedCase.ReferenceNumber - @selectedCase.Title</h2>
+
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
+                View All Events
+            </a>
+        </div>
+    }
+
+    <div class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">EVENT REGISTER</span>
+                <h2>Recorded Events</h2>
+            </div>
+
+            <span class="badge bg-secondary">
+                @Model.Count() Events
+            </span>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <h3>No timeline events recorded</h3>
+                <p class="text-muted">
+                    Start documenting the investigation by registering
+                    its first event.
+                </p>
+
+                <a asp-action="Create"
+                   asp-route-caseId="@ViewBag.CaseId"
+                   class="btn btn-primary">
+                    Register First Event
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="timeline-list">
+                @foreach (var timelineEvent in Model)
+                {
+                    <div class="timeline-item border-start border-3 ps-4 pb-4 mb-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <span class="badge bg-info text-dark mb-2">
+                                    @timelineEvent.Category
+                                </span>
+
+                                <h3 class="h5 mb-1">
+                                    <a asp-action="Details"
+                                       asp-route-id="@timelineEvent.Id"
+                                       class="text-decoration-none">
+                                        @timelineEvent.Title
+                                    </a>
+                                </h3>
+                            </div>
+
+                            <span class="text-muted small">
+                                @timelineEvent.EventDate.ToString("dd MMM yyyy HH:mm")
+                            </span>
+                        </div>
+
+                        <p class="text-muted mb-2">
+                            @(timelineEvent.Description.Length > 200
+                                ? timelineEvent.Description[..200] + "..."
+                                : timelineEvent.Description)
+                        </p>
+
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <small class="text-muted">
+                                Investigation:
+                                <a asp-controller="Cases"
+                                   asp-action="Details"
+                                   asp-route-id="@timelineEvent.CaseId">
+                                    @timelineEvent.Case.ReferenceNumber
+                                </a>
+                            </small>
+
+                            <a asp-action="Details"
+                               asp-route-id="@timelineEvent.Id"
+                               class="btn btn-sm btn-outline-primary">
+                                View Event
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
