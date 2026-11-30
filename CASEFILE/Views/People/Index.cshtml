@@ -1,0 +1,85 @@
+
+@model IEnumerable<CASEFILE.Models.Person>
+
+@{
+    ViewData["Title"] = "People";
+}
+
+<div class="dashboard">
+    <section class="dashboard-heading">
+        <div>
+            <span class="eyebrow">WORKSPACE / INVESTIGATION / PEOPLE</span>
+            <h1>People</h1>
+            <p>Register and manage individuals connected to investigations.</p>
+        </div>
+
+        <div class="dashboard-date">
+            <span class="date-label">REGISTERED INDIVIDUALS</span>
+            <strong>@Model.Count() people</strong>
+        </div>
+    </section>
+
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">PERSON REGISTRY</span>
+                <h2>All registered people</h2>
+            </div>
+
+            <a asp-action="Create" class="btn btn-primary">
+                + Register person
+            </a>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <p style="color: var(--cf-muted); padding: 20px 0;">
+                No individuals have been registered yet.
+            </p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="case-table">
+                    <thead>
+                        <tr>
+                            <th>FULL NAME</th>
+                            <th>ALIAS</th>
+                            <th>OCCUPATION</th>
+                            <th>REGISTERED</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var person in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@person.Id">
+                                        <strong>@person.FirstName @person.LastName</strong>
+                                    </a>
+                                </td>
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(person.Alias) ? "—" : person.Alias)
+                                </td>
+                                <td>
+                                    @(string.IsNullOrWhiteSpace(person.Occupation) ? "—" : person.Occupation)
+                                </td>
+                                <td class="table-date">
+                                    @person.CreatedAt.ToString("dd MMM yyyy")
+                                </td>
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-id="@person.Id"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        View profile
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

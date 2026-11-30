@@ -1,0 +1,153 @@
+
+@model CASEFILE.Models.Person
+
+@{
+ViewData["Title"] = "Person Details";
+}
+
+<div class="dashboard">
+    <section class="dashboard-heading">
+        <div>
+            <span class="eyebrow">WORKSPACE / PEOPLE / PROFILE</span>
+            <h1>@Model.FirstName @Model.LastName</h1>
+            <p>
+                @(string.IsNullOrWhiteSpace(Model.Alias)
+                ? "Individual investigation record"
+                : $"Also known as {Model.Alias}")
+            </p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id"
+               class="btn btn-primary">Edit person</a>
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">Back to people</a>
+        </div>
+    </section>
+
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">INDIVIDUAL RECORD</span>
+                <h2>Personal information</h2>
+            </div>
+        </div>
+
+        <dl class="row">
+            <dt class="col-sm-3">Full name</dt>
+            <dd class="col-sm-9">@Model.FirstName @Model.LastName</dd>
+
+            <dt class="col-sm-3">Alias</dt>
+            <dd class="col-sm-9">@(Model.Alias ?? "—")</dd>
+
+            <dt class="col-sm-3">Occupation</dt>
+            <dd class="col-sm-9">@(Model.Occupation ?? "—")</dd>
+
+            <dt class="col-sm-3">Email</dt>
+            <dd class="col-sm-9">@(Model.Email ?? "—")</dd>
+
+            <dt class="col-sm-3">Phone</dt>
+            <dd class="col-sm-9">@(Model.Phone ?? "—")</dd>
+
+            <dt class="col-sm-3">Registered</dt>
+            <dd class="col-sm-9">
+                @Model.CreatedAt.ToString("dd MMM yyyy HH:mm") UTC
+            </dd>
+
+            <dt class="col-sm-3">Last updated</dt>
+            <dd class="col-sm-9">
+                @(Model.UpdatedAt.HasValue
+                ? Model.UpdatedAt.Value.ToString("dd MMM yyyy HH:mm") + " UTC"
+                : "Never")
+            </dd>
+
+            <dt class="col-sm-3">Investigation notes</dt>
+            <dd class="col-sm-9">
+                @(string.IsNullOrWhiteSpace(Model.Notes)
+                ? "No notes recorded."
+                : Model.Notes)
+            </dd>
+        </dl>
+    </section>
+
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">CASE ASSOCIATIONS</span>
+                <h2>Related investigations</h2>
+            </div>
+
+            <span class="date-label">
+                @(Model.CasePeople?.Count ?? 0) ASSOCIATIONS
+            </span>
+        </div>
+
+        @if (Model.CasePeople == null || !Model.CasePeople.Any())
+        {
+        <p style="color: var(--cf-muted); padding: 20px 0;">
+            This person is not currently associated with any investigations.
+        </p>
+        }
+        else
+        {
+        <div class="table-responsive">
+            <table class="case-table">
+                <thead>
+                <tr>
+                    <th>REFERENCE</th>
+                    <th>INVESTIGATION</th>
+                    <th>RELATIONSHIP</th>
+                    <th>ASSOCIATION NOTES</th>
+                    <th>ADDED</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var association in Model.CasePeople)
+                {
+                <tr>
+                    <td class="case-reference">
+                        <a asp-controller="Cases"
+                           asp-action="Details"
+                           asp-route-id="@association.CaseId">
+                            @association.Case.ReferenceNumber
+                        </a>
+                    </td>
+                    <td>@association.Case.Title</td>
+                    <td>@association.Relationship</td>
+                    <td>
+                        @(string.IsNullOrWhiteSpace(association.Notes)
+                        ? "—"
+                        : association.Notes)
+                    </td>
+                    <td class="table-date">
+                        @association.AddedAt.ToString("dd MMM yyyy")
+                    </td>
+                </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+
+    <section class="dashboard-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">RECORD MANAGEMENT</span>
+                <h2>Delete individual record</h2>
+            </div>
+        </div>
+
+        <p style="color: var(--cf-muted);">
+            Deleting this person will also remove their case associations.
+            The associated investigations themselves will remain.
+        </p>
+
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+              onsubmit="return confirm('Are you sure you want to delete this person?');">
+            <button type="submit" class="btn btn-outline-danger">
+                Delete person
+            </button>
+        </form>
+    </section>
+</div>

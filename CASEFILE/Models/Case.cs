@@ -24,4 +24,7 @@ public class Case
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? UpdatedAt { get; set; }
+
+    public ICollection<CasePerson> CasePeople { get; set; }
+        = new List<CasePerson>();
 }
